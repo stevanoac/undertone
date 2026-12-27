@@ -1,0 +1,28 @@
+// Icons and the name Windows shows. After a change, in a Developer PowerShell: rc undertone.rc
+#include <winver.h>
+
+1 ICON "undertone.ico"
+2 ICON "tray-light.ico"
+3 ICON "tray-dark.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,5,1,0
+PRODUCTVERSION 0,5,1,0
+FILETYPE VFT_APP
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904b0"
+        {
+            VALUE "FileDescription", "Undertone"
+            VALUE "ProductName", "Undertone"
+            VALUE "OriginalFilename", "undertone.exe"
+            VALUE "FileVersion", "0.5.1"
+            VALUE "ProductVersion", "0.5.1"
+        }
+    }
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x409, 1200
+    }
+}

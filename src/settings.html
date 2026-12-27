@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="Settings, words and history of Undertone.">
+<title>Undertone</title>
+<style>
+/* Hallmark · shape: app screen · genre: atmospheric · theme: Bloom (deal 3/3, seed settings-window-voice-dictation-631b·037d8a83·2026-12-27·r0)
+ * nav: three tabs in the window's own top row · signature: the shortcut as a real key that sinks when the real one is pressed · states: idle, talking, choosing a key, refused key
+ * axes: light+dark/system-sans/neutral · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: V, Bloom's cream ground became the app's own neutral grey */
+:root {
+  color-scheme: light dark;
+  --color-paper: light-dark(rgb(246 245 243), rgb(32 31 30));
+  --color-sheet: light-dark(rgb(255 255 254), rgb(52 51 49));
+  --color-well: light-dark(rgb(231 229 226), rgb(22 21 20));
+  --color-ink: light-dark(rgb(32 31 30), rgb(243 242 240));
+  --color-muted: light-dark(rgb(99 96 92), rgb(172 168 163));
+  --color-rule: light-dark(rgb(222 219 215), rgb(56 54 52));
+  --color-edge: light-dark(rgb(134 130 125), rgb(125 121 116));
+  --color-side: light-dark(rgb(196 192 187), rgb(12 12 11));
+  --color-lit: light-dark(rgb(255 255 255), rgb(78 76 73));
+  --color-shade: light-dark(rgb(32 31 30 / 0.16), rgb(0 0 0 / 0.45));
+  --color-accent: light-dark(rgb(186 62 30), rgb(255 138 101));
+  --color-close: rgb(196 43 28);
+  --color-close-ink: rgb(255 254 253);
+  --color-accent-ink: light-dark(rgb(255 255 254), rgb(32 31 30));
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-key: 1.25rem;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 28px;
+  --radius-key: 12px;
+  --radius-control: 8px;
+  --radius-inner: 6px;
+  --control: 34px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-key: linear(0, 0.22 9%, 0.78 24%, 1.04 36%, 1.1 45%, 1.05 58%, 0.99 74%, 1);
+  --press: 70ms;
+  --short: 220ms;
+  --release: 320ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scrollbar-width: thin; scrollbar-color: var(--color-edge) transparent; }
+html, body { overflow-x: clip; overflow-y: clip; }
+body {
+  margin: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 var(--text-md) / 1.4 var(--font-body);
+  cursor: default;
+  user-select: none;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+main { min-height: 0; }
+.panel { height: 100%; overflow-y: auto; padding: var(--space-md) var(--space-lg) var(--space-lg); }
+.panel[hidden] { display: none; }
+
+/* The window's own top row: drag it, switch, minimise, close */
+.bar { display: flex; align-items: stretch; height: 48px; padding-left: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
+.mark { flex: none; align-self: center; width: 22px; height: 22px; margin-right: 20px; fill: var(--color-ink); }
+.mark g { fill: var(--color-accent); }
+.tabs { display: flex; gap: 20px; margin-right: auto; }
+.tabs button {
+  position: relative; padding: 0; border: 0; background: none; color: var(--color-muted); font-weight: 600;
+  transition: color var(--short);
+}
+.tabs button::after {
+  content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--color-accent);
+  transform: scaleX(0); transition: transform var(--short) var(--ease-out);
+}
+.tabs [aria-selected=true] { color: var(--color-ink); }
+.tabs [aria-selected=true]::after { transform: scaleX(1); }
+.tabs button:focus-visible, .window:focus-visible { outline-offset: -4px; }
+.window { width: 46px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+svg.line { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Nothing slides into place while the window opens */
+.still *, .still *::before { transition: none; }
+
+/* The key and its sound */
+.stage { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 96px; }
+.keys { display: flex; flex-wrap: wrap; gap: var(--space-sm); min-width: 0; }
+.key { position: relative; padding-bottom: var(--space-xs); }
+.key::before {
+  content: ""; position: absolute; inset: 4px 0 0;
+  border-radius: var(--radius-key);
+  background: var(--color-side);
+  box-shadow: 0 10px 18px -8px var(--color-shade);
+}
+.key span {
+  position: relative; display: grid; place-items: center;
+  min-width: 60px; height: 60px; padding-inline: 20px;
+  border-radius: var(--radius-key);
+  background: var(--color-sheet);
+  box-shadow: inset 0 0 0 1px var(--color-rule), inset 0 1px 0 1px var(--color-lit);
+  font-size: var(--text-key); font-weight: 600; white-space: nowrap;
+  transition: transform var(--release) var(--ease-key);
+}
+.keys.many span { min-width: 48px; height: 48px; padding-inline: 12px; font-size: var(--text-md); }
+.talking .key span, .choosing .key span { transform: translateY(3px); transition: transform var(--press) var(--ease-out); }
+.choosing .key span { color: var(--color-muted); }
+
+.meter { display: flex; align-items: center; gap: var(--space-xs); height: 44px; flex: none; }
+.meter i { width: 4px; height: 44px; border-radius: 2px; background: var(--color-edge); transform: scaleY(0.1); transition: transform var(--press) linear, background-color var(--short); }
+.talking .meter i { background: var(--color-accent); }
+
+.about { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; margin-bottom: var(--space-sm); }
+.about p { margin: 0; color: var(--color-muted); }
+.about .refused { color: var(--color-accent); }
+.button {
+  flex: none; height: var(--control); padding-inline: var(--space-md);
+  border: 1px solid var(--color-edge); border-radius: var(--radius-control);
+  background: transparent; font-weight: 600;
+  transition: background-color var(--short), transform var(--press);
+}
+.button:active { transform: translateY(1px); }
+.button.main { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
+
+/* Words and history */
+.fill { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding-bottom: 0; overflow: hidden; }
+.fill > * { min-width: 0; }
+.field { width: 100%; height: var(--control); padding-inline: 12px; border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-sheet); caret-color: var(--color-accent); user-select: text; }
+.field::placeholder { color: var(--color-muted); opacity: 1; }
+.lead { margin: 0 0 var(--space-md); color: var(--color-muted); }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xs) 12px; padding-bottom: 20px; }
+.add label { font-size: var(--text-sm); font-weight: 600; }
+.add label span { font-weight: 400; color: var(--color-muted); }
+.add .ends { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--space-sm); margin-top: var(--space-sm); }
+.list { list-style: none; margin: 0 calc(-1 * var(--space-lg)); padding: 0 var(--space-lg) var(--space-md); overflow-y: auto; border-top: 1px solid var(--color-rule); }
+.search { padding-bottom: var(--space-md); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs) var(--space-md); min-height: 56px; padding-block: 12px; border-bottom: 1px solid var(--color-rule); }
+.row p { margin: 0; padding-block: var(--space-xs); overflow-wrap: anywhere; user-select: text; cursor: text; }
+.row small { display: block; color: var(--color-muted); font-size: var(--text-sm); }
+.end { display: grid; justify-items: end; align-items: center; align-self: start; min-height: 32px; }
+#word-list .end { align-self: center; }
+.end > * { grid-area: 1 / 1; }
+.end time { color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; transition: opacity var(--press); }
+.acts { display: flex; gap: var(--space-xs); margin-right: calc(-1 * var(--space-xs)); }
+.end time + .acts { opacity: 0; transition: opacity var(--press); }
+.row:hover time + .acts, .row:focus-within time + .acts { opacity: 1; }
+.row:hover time:not(:last-child), .row:focus-within time:not(:last-child) { opacity: 0; }
+.act { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-inner); background: none; color: var(--color-muted); transition: background-color var(--short), color var(--short); }
+.act:active { transform: translateY(1px); }
+.wide { grid-column: 1 / -1; display: grid; gap: var(--space-sm); }
+textarea.field { height: auto; padding-block: var(--space-sm); resize: none; field-sizing: content; max-height: 180px; }
+.wide .ends, .foot .ends { display: flex; justify-content: flex-end; gap: var(--space-sm); }
+.offer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.offer p { color: var(--color-muted); font-size: var(--text-sm); user-select: none; cursor: default; }
+.offer b { color: var(--color-ink); font-weight: 600; }
+.empty { padding-block: 40px; color: var(--color-muted); text-align: center; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 64px; margin-inline: calc(-1 * var(--space-lg)); padding-inline: var(--space-lg); border-top: 1px solid var(--color-rule); }
+.foot label { display: flex; align-items: center; gap: 12px; }
+.foot[hidden] { display: none; }
+.foot p { margin: 0; }
+
+/* In place of the key until there is a model */
+.setup { min-height: 160px; margin-bottom: var(--space-sm); padding-block: var(--space-sm) var(--space-md); }
+.setup[hidden], .setup:not([hidden]) ~ .stage, .setup:not([hidden]) ~ .about, .setup:not([hidden]) ~ .unload, .setup:not([hidden]) ~ .model .button { display: none; }
+.setup h2 { text-wrap: balance; margin: 0 0 var(--space-xs); font-size: var(--text-key); font-weight: 600; }
+.setup p { margin: 0 0 var(--space-md); color: var(--color-muted); }
+
+/* One setting per line */
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) 214px; align-items: center; gap: var(--space-xs) var(--space-md); min-height: 68px; padding-block: var(--space-sm); border-top: 1px solid var(--color-rule); }
+.setting small { display: block; color: var(--color-muted); font-size: var(--text-sm); }
+.name { font-weight: 600; }
+
+.choice { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: var(--space-xs); border-radius: var(--radius-control); background: var(--color-well); isolation: isolate; }
+.choice::before {
+  content: ""; position: absolute; z-index: -1; inset: 4px 50% 4px 4px;
+  border-radius: var(--radius-inner); background: var(--color-sheet);
+  box-shadow: 0 1px 3px var(--color-shade);
+  transition: transform var(--short) var(--ease-out);
+}
+.choice:has(label:last-child input:checked)::before { transform: translateX(100%); }
+.choice label { position: relative; display: grid; place-items: center; height: calc(var(--control) - 6px); border-radius: var(--radius-inner); color: var(--color-muted); font-size: var(--text-sm); transition: color var(--short); }
+.choice label:has(:checked) { color: var(--color-ink); font-weight: 600; }
+.choice label:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.choice input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+
+select {
+  appearance: none; width: 100%; height: var(--control); padding: 0 32px 0 12px;
+  border: 1px solid var(--color-edge); border-radius: var(--radius-control);
+  background: var(--color-sheet); text-overflow: ellipsis;
+}
+.pick { position: relative; min-width: 0; }
+/* The names are long, so the list gets its own line */
+.setting.model { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-sm); padding-block: 12px; }
+.setting.model .pick { grid-column: 1 / -1; }
+.setting.overlay { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px var(--space-sm); padding-block: 12px; }
+.beside { display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: var(--color-muted); font-size: var(--text-sm); }
+select:disabled, .button:disabled { border-color: var(--color-rule); background: var(--color-well); color: var(--color-muted); cursor: progress; }
+.pick::after {
+  content: ""; position: absolute; right: 14px; top: 12px; width: 7px; height: 7px; pointer-events: none;
+  border: solid var(--color-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+
+label.setting { grid-template-columns: minmax(0, 1fr) auto; }
+.switch { position: relative; appearance: none; width: 44px; height: 24px; margin: 0; border-radius: 12px; background: var(--color-edge); transition: background-color var(--short); }
+.switch::before {
+  content: ""; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 50%;
+  background: var(--color-accent-ink); transition: transform var(--short) var(--ease-out);
+}
+.switch:checked { background: var(--color-accent); }
+.switch:checked::before { transform: translateX(20px); }
+
+@media (hover: hover) {
+  .button:hover, .act:hover, .window:hover { background: var(--color-well); }
+  .button.main:hover { background: var(--color-muted); }
+  .window.close:hover { background: var(--color-close); color: var(--color-close-ink); }
+  .act:hover, .tabs button:hover { color: var(--color-ink); }
+  .field:hover { border-color: var(--color-ink); }
+  .choice label:hover { color: var(--color-ink); }
+  select:hover { border-color: var(--color-ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+@media (forced-colors: active) {
+  .choice label:has(:checked) { outline: 2px solid Highlight; }
+  .switch, .key span { border: 1px solid; }
+  .meter i { background: CanvasText; }
+}
+</style>
+</head>
+<body>
+<header class="bar" id="bar">
+  <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><g><path d="M96 24.6V151.4A64 64 0 0 1 64 96V80A64 64 0 0 1 96 24.6Z"/><path d="M112 18A64 64 0 0 1 144 18V158A64 64 0 0 1 112 158Z"/><path d="M160 24.6A64 64 0 0 1 192 80V96A64 64 0 0 1 160 151.4Z"/></g><path d="M16 96H48A80 80 0 0 0 208 96H240A112 112 0 0 1 144 206.8V240H112V206.8A112 112 0 0 1 16 96Z"/></svg>
+  <h1 class="hidden">Undertone</h1>
+  <div class="tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="true">Settings</button>
+    <button type="button" role="tab" id="tab-words" aria-controls="words" aria-selected="false" tabindex="-1">Words</button>
+    <button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="false" tabindex="-1">History</button>
+  </div>
+  <button type="button" class="window" id="minimize" aria-label="Minimise"><svg class="line" viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+  <button type="button" class="window close" id="close" aria-label="Close"><svg class="line" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+</header>
+
+<main id="main" class="still">
+<section class="panel" id="settings" role="tabpanel" aria-labelledby="tab-settings">
+
+  <div class="setup" id="setup" hidden>
+    <h2 id="setup-title"></h2>
+    <p>Undertone needs one to turn speech into text on this PC. Pick a folder with a Parakeet, Moonshine or Whisper model made for sherpa-onnx.</p>
+    <button type="button" class="button main" id="setup-pick">Choose folder</button>
+  </div>
+
+  <div class="stage">
+    <div class="keys" id="keys"></div>
+    <div class="meter" id="meter" aria-hidden="true"></div>
+  </div>
+  <div class="about">
+    <p id="hint" role="status"></p>
+    <button type="button" class="button" id="change">Change key</button>
+  </div>
+
+  <div class="setting" role="radiogroup" aria-labelledby="mode">
+    <span class="name" id="mode">Talking</span>
+    <div class="choice">
+      <label><input type="radio" name="toggle" value="">Hold the key</label>
+      <label><input type="radio" name="toggle" value="1">Tap on and off</label>
+    </div>
+  </div>
+
+  <div class="setting">
+    <label class="name" for="microphone">Microphone</label>
+    <div class="pick"><select id="microphone" name="microphone"></select></div>
+  </div>
+
+  <div class="setting model">
+    <label for="model"><span class="name">Speech model</span><small id="model-about" role="status"></small></label>
+    <button type="button" class="button" id="model-pick" aria-label="Add a speech model">Add</button>
+    <div class="pick"><select id="model" name="model"></select></div>
+  </div>
+
+  <div class="setting overlay" role="group" aria-labelledby="overlay">
+    <span class="name" id="overlay">Overlay</span>
+    <label class="beside">Show the model <input class="switch" type="checkbox" role="switch" id="overlay-model"></label>
+    <div class="pick">
+      <select id="spot" aria-label="Position">
+        <option value="cursor">At the cursor</option>
+        <option value="top">Top of the screen</option>
+        <option value="bottom">Bottom of the screen</option>
+      </select>
+    </div>
+    <div class="choice" role="radiogroup" aria-label="Shape">
+      <label><input type="radio" name="pill" value="">Rounded</label>
+      <label><input type="radio" name="pill" value="1">Pill</label>
+    </div>
+  </div>
+
+  <div class="setting unload">
+    <label for="unload"><span class="name">Free up memory</span><small>The next start takes longer</small></label>
+    <div class="pick">
+      <select id="unload" name="unload">
+        <option value="1">After 1 minute</option>
+        <option value="5">After 5 minutes</option>
+        <option value="15">After 15 minutes</option>
+        <option value="60">After 1 hour</option>
+        <option value="0">Never</option>
+      </select>
+    </div>
+  </div>
+
+  <label class="setting">
+    <span class="name">Start with Windows</span>
+    <input class="switch" type="checkbox" role="switch" id="startup" name="startup">
+  </label>
+</section>
+
+<section class="panel fill" id="words" role="tabpanel" aria-labelledby="tab-words" hidden>
+  <form id="word" autocomplete="off">
+    <p class="lead" id="word-about"></p>
+    <div class="add">
+      <label for="write">Word</label>
+      <label for="heard">Hears it as <span>(optional)</span></label>
+      <input class="field" id="write" maxlength="200" required spellcheck="false">
+      <input class="field" id="heard" maxlength="100" spellcheck="false">
+      <div class="ends">
+        <button type="button" class="button" id="word-cancel" hidden>Cancel</button>
+        <button class="button main" id="word-save">Add word</button>
+      </div>
+    </div>
+  </form>
+  <ul class="list" id="word-list"></ul>
+</section>
+
+<section class="panel fill" id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+  <div class="search"><input class="field" type="search" id="search" placeholder="Search what you said" aria-label="Search what you said" spellcheck="false"></div>
+  <ul class="list" id="said"></ul>
+  <div>
+    <div class="foot" id="foot">
+      <label><input class="switch" type="checkbox" role="switch" id="keep"> Save new dictations</label>
+      <button type="button" class="button" id="clear">Delete all</button>
+    </div>
+    <div class="foot" id="sure" hidden>
+      <p id="sure-text"></p>
+      <div class="ends">
+        <button type="button" class="button" id="clear-no">Keep them</button>
+        <button type="button" class="button main" id="clear-yes">Delete</button>
+      </div>
+    </div>
+  </div>
+</section>
+<p class="hidden" id="status" role="status"></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const send = (name, value) => window.ipc?.postMessage(JSON.stringify({ name, value }));
+
+const bars = Array.from({ length: 16 }, () => $('meter').appendChild(document.createElement('i')));
+let levels = bars.map(() => 0);
+let toggle = false;
+
+function hint(text, refused = false) {
+  $('hint').textContent = text;
+  $('hint').classList.toggle('refused', refused);
+}
+function choosing(on) {
+  $('main').classList.toggle('choosing', on);
+  $('change').textContent = on ? 'Cancel' : 'Change key';
+  hint(on ? 'Press the new key, or a few together. Esc cancels.'
+    : toggle ? 'Tap it to start talking, and again to stop.' : 'Hold it down while you talk.');
+}
+function draw() {
+  bars.forEach((bar, i) => { bar.style.transform = `scaleY(${0.1 + 0.9 * levels[i]})`; });
+}
+
+// Words
+let words = [], editedWord = null;
+
+function make(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+const icons = {
+  copy: 'M6 6h7v7H6zM10 6V3H3v7h3',
+  fix: 'M3 13l.7-3L10.5 3.200l2.3 2.300L6 12.300zM9 4.700l2.3 2.3',
+  delete: 'M3 4.500h10M6.5 4.500V3h3v1.500M4.5 4.500l.5 8.500h6l.5-8.500M7 7v3.500M9 7v3.5',
+  done: 'M3.5 8.500l3 3 6-7',
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'line');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.appendChild(document.createElementNS(svg.namespaceURI, 'path')).setAttribute('d', icons[name]);
+  return svg;
+}
+function act(name, label, onclick) {
+  const button = make('button', 'act');
+  Object.assign(button, { type: 'button', title: label, onclick });
+  button.setAttribute('aria-label', label);
+  button.append(icon(name));
+  return button;
+}
+function button(text, main, onclick) {
+  return Object.assign(make('button', main ? 'button main' : 'button', text), { type: 'button', onclick });
+}
+
+function editWord(index) {
+  editedWord = index;
+  $('write').value = words[index]?.write ?? '';
+  $('heard').value = words[index]?.heard ?? '';
+  $('word-save').textContent = index === null ? 'Add word' : 'Save word';
+  $('word-cancel').hidden = index === null;
+  $('write').focus();
+}
+function showWords() {
+  $('word-list').replaceChildren(...words.map(({ write, heard }, i) => {
+    const row = make('li', 'row'), text = make('p', '', write), end = make('div', 'end'), acts = make('div', 'acts');
+    if (heard) text.append(make('small', '', `Hears it as "${heard}"`));
+    acts.append(
+      act('fix', `Change ${write}`, () => editWord(i)),
+      act('delete', `Delete ${write}`, () => { if (editedWord !== null) editWord(null); send('unword', i); }),
+    );
+    end.append(acts);
+    row.append(text, end);
+    return row;
+  }));
+  if (!words.length) $('word-list').append(make('li', 'empty', 'No words yet.'));
+}
+$('word').onsubmit = e => {
+  e.preventDefault();
+  if (!$('write').value.trim()) return;
+  send('word', { index: editedWord, write: $('write').value, heard: $('heard').value });
+  editWord(null);
+};
+$('word-cancel').onclick = () => editWord(null);
+
+// History, newest first
+let entries = [], editing = null, offer = null, keep = true;
+
+function when(time) {
+  const date = new Date(time), now = new Date();
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  now.setDate(now.getDate() - 1);
+  if (date.toDateString() === now.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+// Finds "que" in "qué" too.
+const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+function copy(text, from) {
+  const area = document.body.appendChild(make('textarea', 'hidden'));
+  area.value = text;
+  area.select();
+  document.execCommand('copy');
+  area.remove();
+  from.focus();
+  from.replaceChildren(icon('done'));
+  $('status').textContent = 'Copied';
+  setTimeout(() => { from.replaceChildren(icon('copy')); $('status').textContent = ''; }, 1200);
+}
+function editEntry(time) {
+  editing = time;
+  offer = null;
+  showHistory();
+  $('said').querySelector('textarea')?.focus();
+}
+function editor({ time, text }) {
+  const wide = make('div', 'wide'), area = make('textarea', 'field'), ends = make('div', 'ends');
+  area.value = text;
+  area.setAttribute('aria-label', 'Correct the text');
+  const save = () => { editing = null; send('fix', { time, text: area.value }); };
+  area.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
+  ends.append(button('Cancel', false, () => editEntry(null)), button('Save', true, save));
+  wide.append(area, ends);
+  return wide;
+}
+function offered({ write, heard }) {
+  const row = make('div', 'wide offer'), text = make('p'), ends = make('div', 'ends');
+  text.append('Always write ', make('b', '', write), ` when it hears "${heard}"?`);
+  const close = () => { offer = null; showHistory(); };
+  ends.append(button('No', false, close), button('Always', true, () => { if (editedWord !== null) editWord(null); send('word', { index: null, write, heard }); close(); }));
+  row.append(text, ends);
+  return row;
+}
+function showHistory() {
+  const search = plain($('search').value.trim());
+  const found = entries.filter(entry => entry.time === editing || plain(entry.text).includes(search));
+  $('said').replaceChildren(...found.map(entry => {
+    const { time, text } = entry, row = make('li', 'row');
+    if (time === editing) { row.append(editor(entry)); return row; }
+    const end = make('div', 'end'), acts = make('div', 'acts'), shown = make('time', '', when(time));
+    shown.title = new Date(time).toLocaleString();
+    acts.append(
+      act('copy', 'Copy', e => copy(text, e.currentTarget)),
+      act('fix', 'Correct', () => editEntry(time)),
+      act('delete', 'Delete', () => send('delete', time)),
+    );
+    end.append(shown, acts);
+    row.append(make('p', '', text), end);
+    if (offer?.time === time) row.append(offered(offer.word));
+    return row;
+  }));
+  if (!found.length) {
+    $('said').append(make('li', 'empty', entries.length ? 'Nothing matches.' : keep ? 'What you dictate shows up here.' : 'History is off.'));
+  }
+  sure(false);
+  $('clear').hidden = !entries.length;
+}
+function sure(on) {
+  $('sure-text').textContent = entries.length === 1 ? 'Delete it for good?' : `Delete all ${entries.length} for good?`;
+  $('foot').hidden = on;
+  $('sure').hidden = !on;
+}
+$('search').oninput = showHistory;
+$('keep').onchange = e => send('history', e.target.checked);
+$('clear').onclick = () => { sure(true); $('clear-no').focus(); };
+$('clear-no').onclick = () => { sure(false); $('clear').focus(); };
+$('clear-yes').onclick = () => { editing = null; send('clear'); };
+
+// The top row
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function open(tab) {
+  for (const other of tabs) {
+    const on = other === tab;
+    other.setAttribute('aria-selected', on);
+    other.tabIndex = on ? 0 : -1;
+    $(other.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+for (const tab of tabs) tab.onclick = () => open(tab);
+$('tabs').onkeydown = e => {
+  const step = { ArrowRight: 1, ArrowLeft: tabs.length - 1 }[e.key];
+  if (!step) return;
+  const tab = tabs[(tabs.indexOf(document.activeElement) + step) % tabs.length];
+  open(tab);
+  tab.focus();
+};
+$('bar').onmousedown = e => { if (e.button === 0 && !e.target.closest('button')) send('drag'); };
+$('minimize').onclick = () => send('minimize');
+$('close').onclick = () => send('close');
+
+// Called by the app, see window.rs.
+window.app = {
+  show(s) {
+    toggle = s.toggle;
+    choosing(false);
+    $('keys').classList.toggle('many', s.keys.length > 1);
+    $('keys').replaceChildren(...s.keys.map(name => {
+      const key = document.createElement('div');
+      key.className = 'key';
+      key.appendChild(document.createElement('span')).textContent = name;
+      return key;
+    }));
+
+    const options = [new Option('Windows default', ''), ...s.microphones.map(([id, name]) => new Option(name, id))];
+    if (s.microphone && !s.microphones.some(([id]) => id === s.microphone)) {
+      options.push(new Option(s.microphones.length ? 'Unplugged, using the default' : 'Looking for it', s.microphone));
+    }
+    $('microphone').replaceChildren(...options);
+    $('microphone').value = s.microphone;
+
+    const models = s.models.map(([folder, name]) => new Option(name, folder));
+    if (!s.model) models.unshift(Object.assign(new Option('None chosen', ''), { disabled: true }));
+    $('model').replaceChildren(...models);
+    $('model').value = s.model ?? '';
+    $('model').title = s.model ?? '';
+    $('model').disabled = $('model-pick').disabled = $('setup-pick').disabled = s.trying;
+    $('model-about').textContent = s.aboutModel;
+    $('setup').hidden = !!s.model;
+    $('setup-title').textContent = s.modelGone ? 'Your speech model is gone' : 'Choose a speech model';
+    $('word-about').textContent = s.model && !s.listens
+      ? 'Add words it gets wrong and how it hears them. This model can only replace them, not listen for them.'
+      : 'Add names and words it gets wrong. It listens for them and writes them your way.';
+    for (const input of document.querySelectorAll('[type=radio]')) input.checked = !!input.value === s[input.name];
+    if (![...$('unload').options].some(o => +o.value === s.unload)) {
+      $('unload').add(new Option(`After ${s.unload} minutes`, s.unload));
+    }
+    $('unload').value = s.unload;
+    $('spot').value = s.spot;
+    $('overlay-model').checked = s.overlayModel;
+    $('startup').checked = s.startup;
+    $('keep').checked = keep = s.history;
+    words = s.words;
+    showWords();
+    if (!entries.length) showHistory();
+    setTimeout(() => $('main').classList.remove('still'), 100);
+  },
+  problem(text) { hint(text, true); },
+  history(list) {
+    entries = list.reverse();
+    // Not under the user's hands while they correct something.
+    if (!editing) showHistory();
+  },
+  suggest(found) {
+    offer = found;
+    showHistory();
+    $('said').querySelector('.offer .main')?.focus();
+  },
+  talking(on) {
+    $('main').classList.toggle('talking', on);
+    if (!on) { levels.fill(0); draw(); }
+  },
+  level(bar) {
+    levels = [...levels.slice(1), bar];
+    draw();
+  },
+};
+
+$('change').onclick = () => {
+  const on = !$('main').classList.contains('choosing');
+  choosing(on);
+  send('capture', on);
+};
+for (const input of document.querySelectorAll('[type=radio]')) input.onchange = () => send(input.name, !!input.value);
+$('microphone').onchange = e => send('microphone', e.target.value);
+$('model').onchange = e => send('model', e.target.value);
+$('model-pick').onclick = $('setup-pick').onclick = () => send('pick-model');
+$('spot').onchange = e => send('spot', e.target.value);
+$('overlay-model').onchange = e => send('overlay-model', e.target.checked);
+$('unload').onchange = e => send('unload', +e.target.value);
+$('startup').onchange = e => send('startup', e.target.checked);
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (editing !== null) editEntry(null);
+  else if (editedWord !== null) editWord(null);
+  else if (!$('sure').hidden) sure(false);
+  else send('close');
+});
+
+send('ready');
+</script>
+</body>
+</html>

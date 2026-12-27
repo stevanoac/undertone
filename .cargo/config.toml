@@ -1,0 +1,3 @@
+# sherpa-onnx is built with the static C runtime, so the app has to match it.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
